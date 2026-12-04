@@ -235,6 +235,33 @@ static void lcm_set_util_funcs(const struct LCM_UTIL_FUNCS *util)
 }
 
 
+#ifdef CONFIG_MTK_HIGH_FRAME_RATE
+static void lcm_dfps_int(struct LCM_DSI_PARAMS *dsi)
+{
+	struct dfps_info *dfps_params = dsi->dfps_params;
+
+	dsi->dfps_enable = 1;
+	dsi->dfps_default_fps = 6000;
+	dsi->dfps_def_vact_tim_fps = 9000;
+
+	/* DFPS_LEVEL0: 60Hz (MIPI clock solution) */
+	dfps_params[0].level = DFPS_LEVEL0;
+	dfps_params[0].fps = 6000;
+	dfps_params[0].vact_timing_fps = 6000;
+	dfps_params[0].PLL_CLOCK = 385;
+	dfps_params[0].vertical_frontporch = 120;
+
+	/* DFPS_LEVEL1: 90Hz */
+	dfps_params[1].level = DFPS_LEVEL1;
+	dfps_params[1].fps = 9000;
+	dfps_params[1].vact_timing_fps = 9000;
+	dfps_params[1].PLL_CLOCK = 580;
+	dfps_params[1].vertical_frontporch = 120;
+
+	dsi->dfps_num = 2;
+}
+#endif
+
 static void lcm_get_params(struct LCM_PARAMS *params)
 {
 	memset(params, 0, sizeof(struct LCM_PARAMS));
@@ -262,13 +289,13 @@ static void lcm_get_params(struct LCM_PARAMS *params)
 	params->dsi.data_format.color_order = LCM_COLOR_ORDER_RGB;
 	params->dsi.data_format.trans_seq = LCM_DSI_TRANS_SEQ_MSB_FIRST;
 	params->dsi.data_format.padding = LCM_DSI_PADDING_ON_LSB;
-	params->dsi.data_format.format = LCM_DSI_FORMAT_RGB888;
+	params->dsi.data_format.format = LCM_DSI_FORMAT_RGB666;
 
 	/* Highly depends on LCD driver capability. */
 	params->dsi.packet_size = 256;
 	/* video mode timing */
 
-	params->dsi.PS = LCM_PACKED_PS_24BIT_RGB888;
+	params->dsi.PS = LCM_PACKED_PS_18BIT_RGB666;
 
 	params->dsi.vertical_sync_active = 4;
 	params->dsi.vertical_backporch = 28;
@@ -281,7 +308,7 @@ static void lcm_get_params(struct LCM_PARAMS *params)
 	params->dsi.horizontal_active_pixel = FRAME_WIDTH;
 	params->dsi.ssc_disable = 1;
 
-	params->dsi.PLL_CLOCK = 550;
+	params->dsi.PLL_CLOCK = 580; /* 90Hz OC with RGB666 packed */
 
 	printk("[%s]: --lyd_mipi, PLL_CLOCK = %d\n", __func__, params->dsi.PLL_CLOCK);
 	printk("[%s]: --lyd_mipi, ssc_disable = %d\n", __func__, params->dsi.ssc_disable);
@@ -298,6 +325,10 @@ static void lcm_get_params(struct LCM_PARAMS *params)
 	params->dsi.lcm_esd_check_table[0].cmd = 0x0A;
 	params->dsi.lcm_esd_check_table[0].count = 1;
 	params->dsi.lcm_esd_check_table[0].para_list[0] = 0x9C;
+
+#ifdef CONFIG_MTK_HIGH_FRAME_RATE
+	lcm_dfps_int(&(params->dsi));
+#endif
 }
 
 static void lcm_init_power(void)
